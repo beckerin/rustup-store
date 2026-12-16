@@ -4,3 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+# gpui-kit already brings gpui and gpui_platform (pinned to =0.3.0),
+# so they are not listed separately.
+gpui-kit = "1.0.0"

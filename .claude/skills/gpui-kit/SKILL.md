@@ -95,6 +95,18 @@ pub fn run() {
 }
 ```
 
+## Patterns for app structure
+
+Used in this project (`src/state/`, `src/ui/components/`); follow them when adding screens so the app stays consistent.
+
+- **State = entities in a `Global`.** Each piece (`AuthState`, `NavState`) is an `Entity<T>`; an `AppState` struct holds the handles and `impl Global for AppState {}`. `AppState::init(cx)` creates them, wires rules between them and calls `cx.set_global`. Accessors take `&App` and return a clone of the handle: `AppState::auth(cx)`. Views never keep their own copy of that state.
+- **Views `observe`, rules `subscribe`.** A view re-renders with `cx.observe(&entity, |_, _, cx| cx.notify())` (the model calls `cx.notify()` after changing). Logic that reacts to something that happened uses `impl EventEmitter<Event> for Model {}`, `cx.emit(..)` in the model and `cx.subscribe(&entity, |..| ..)` in the listener. Keep `Subscription`s in a field (`_subscriptions: Vec<Subscription>`): dropping one cancels it. App-lifetime rules in `init` use `.detach()`.
+- **Stateless components** are `#[derive(IntoElement)]` structs with `impl RenderOnce` (`fn render(self, window: &mut Window, cx: &mut App)`), built from plain data (`NavButton::new(page, selected)`). The derive works through the kit. Compose children as `Vec<AnyElement>` via `.into_any_element()`.
+- **Stateful components** are views (`impl Render`) that read state in `render` and observe it. A parent holds them as `Entity<V>` and renders them with `.child(entity.clone())`.
+- **Routing:** `PageHost` keeps `Vec<(Page, AnyView)>` (`AnyView::from(entity)`) and renders the one for the current `Page`. New page = new `Page` variant + one route.
+- **Click handlers** on a view's own elements use `cx.listener(|this, _, _, cx| ..)`; on stateless components there is no `this`, so the handler reads/updates the global state instead (`AppState::nav(cx).update(cx, |nav, cx| nav.go(page, cx))`).
+- Events carry no payload when the listener can read the new state from the model: payload fields that are never read trigger `dead_code` warnings, and this project builds with `-D warnings`.
+
 ## Pitfalls seen in practice
 
 Each of these compiled badly or crashed in this project. Check for them in code you write or review.

@@ -3,7 +3,7 @@ use gpui_kit::*;
 
 use super::{
     components::{MenuBar, PageHost, PlaceholderPage},
-    pages::LoginView,
+    pages::{LoginView, UpdatesView},
 };
 use crate::state::Page;
 
@@ -19,18 +19,21 @@ impl AppShell {
         let menu_bar = cx.new(MenuBar::new);
 
         // The route table: to add a page, add a line here (and a `Page` variant).
-        let mut routes: Vec<(Page, AnyView)> = [
-            Page::Updates,
-            Page::Marketplace,
-            Page::BossTimers,
-            Page::Ranking,
-        ]
-        .into_iter()
-        .map(|page| {
-            let view = cx.new(|_| PlaceholderPage::new(page.label()));
-            (page, AnyView::from(view))
-        })
-        .collect();
+        let mut routes: Vec<(Page, AnyView)> = Vec::new();
+
+        let updates = cx.new(UpdatesView::new);
+        routes.push((Page::Updates, AnyView::from(updates)));
+
+        // Pages not built yet.
+        routes.extend(
+            [Page::Marketplace, Page::BossTimers, Page::Ranking]
+                .into_iter()
+                .map(|page| {
+                    let view = cx.new(|_| PlaceholderPage::new(page.label()));
+                    (page, AnyView::from(view))
+                }),
+        );
+
         let login = cx.new(|cx| LoginView::new(window, cx));
         routes.push((Page::Login, AnyView::from(login)));
 

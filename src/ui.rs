@@ -12,8 +12,10 @@ use shell::AppShell;
 
 pub fn run() {
     application()
-        // Icons used by the components; without it they render blank.
-        .with_assets(gpui_kit::assets::Assets)
+        // Icons used by the components; without it they render blank. The full
+        // catalog, because pages use icons that are not in the default bundle
+        // (e.g. `icons/newspaper.svg`).
+        .with_assets(gpui_kit::assets::AllAssets)
         // Quit when the window is closed (on macOS the default keeps the app running).
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx: &mut App| {
